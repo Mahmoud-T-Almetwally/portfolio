@@ -8,3 +8,6 @@ A modern, responsive portfolio website for **Mahmoud Tariq** (AI Engineer & Soft
 - **MDX Content Pipeline**: Eagerly loaded MDX integration (`src/content/`) for dynamic project showcases and blog posts with frontmatter parsing.
 - **Client-Side Routing**: Smooth page transitions using React Router v7 across Home, About, Projects, and Blog pages.
 - **Modern Tech Stack**: Built with React 19, TypeScript, Tailwind CSS v4, and Vite.
+
+
+## Checkout hosted version: [Here](https://portfolio-mahmoudtariq.vercel.app)
