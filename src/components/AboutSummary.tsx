@@ -5,10 +5,11 @@ import { RiGraduationCapFill as GraduationCap } from "react-icons/ri";
 import { LuBriefcaseBusiness as Briefcase } from "react-icons/lu";
 
 const timelineEvents = [
-  { id: 1, title: 'Open to Work.', description: 'Currently looking for a Junior Machine Learning engineering position.', icon: Briefcase },
-  { id: 2, title: 'BSc in Computer Science', description: 'Graduated with Honors.', icon: GraduationCap },
-  { id: 3, title: 'Machine Learning Engineer', description: 'Developed scalable web apps using React, Python + Django, and AWS.', icon: Briefcase },
-  { id: 4, title: 'Machine Learning Engineer Intern', description: 'Wrote unit tests and built core UI components for enterprise software.', icon: Rocket },
+  { id: 1, title: 'MSc in Computer Science — AI', description: 'Pursuing a Master\'s degree in Computer Science (Artificial Intelligence specialization) at Mansoura University.', icon: GraduationCap },
+  { id: 2, title: 'Open to Work.', description: 'Currently looking for a Junior Machine Learning engineering position.', icon: Briefcase },
+  { id: 3, title: 'BSc in Computer Science', description: 'Graduated with Honors.', icon: GraduationCap },
+  { id: 4, title: 'Machine Learning Engineer', description: 'Developed scalable web apps using React, Python + Django, and AWS.', icon: Briefcase },
+  { id: 5, title: 'Machine Learning Engineer Intern', description: 'Wrote unit tests and built core UI components for enterprise software.', icon: Rocket },
 ];
 
 export default function AboutSummary() {

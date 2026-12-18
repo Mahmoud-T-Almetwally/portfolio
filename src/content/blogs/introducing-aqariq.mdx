@@ -1,0 +1,53 @@
+---
+title: "Introducing AqarIQ: Egyptian Real Estate, Actually Analyzed"
+description: "How I built a production-grade, AI-driven real estate platform for the Egyptian market — 11,206 deduplicated properties, hybrid semantic search on Postgres, and a bilingual LLM agent — running entirely on verified free-tier services."
+date: "2026-12-01"
+tags: ["LLM Agents", "LangGraph", "PostgreSQL", "pgvector", "FastAPI", "React"]
+readTime: "6 min read"
+---
+
+Egyptian real estate is a market of duplicated broker ads, half-filled dropdowns, and prices written as Arabic word numerals in free text. If you've tried comparing compounds in New Cairo or Sheikh Zayed, you've felt the pain: the same unit listed five times with five different descriptions, no way to slice by price per m², and no analytics to speak of.
+
+So I built [**AqarIQ**](https://aqar-iq.vercel.app) (عقار "property" + IQ): a platform that consolidates listings from Egypt's biggest portals into one deduplicated dataset, serves it through a faceted search API, and puts an LLM agent on top that answers real questions — in Arabic or English — with property carousels, interactive charts, clarifying surveys, and downloadable market reports.
+
+![The AqarIQ chat analyst in action](/projects/aqariq/chat-demo.gif)
+
+## The data problem was the real problem
+
+The interesting engineering wasn't the chatbot — it was getting a dataset worth chatting about.
+
+A one-time Scrapy + Playwright crawl of **Nawy** and **PropertyFinder** produced 12,804 raw listings. A 7-stage offline ETL then: enforces Pydantic contracts, normalizes bilingual Arabic (`شقة ١٠ مليون` → `10000000`), uses an LLM to extract structured fields (finishing, delivery date, amenities) that the portals' dropdowns simply don't carry, and — the heart of it — runs entity resolution that merged 692 duplicate broker ads into **11,206 real properties**. Along the way, price-per-m² and governorate coverage went from ~63% to 100%, and latitude coverage from 77.7% to 97.1%.
+
+The dedup insight that mattered: the same bilingual normalization I built for search indexing is exactly what entity resolution needs. Sharing one `arabic.py` module between both made the whole pipeline cohere.
+
+## Search consolidated on Postgres
+
+There's no Elasticsearch in this stack — deliberately. Postgres covers every search tier at this scale: `tsvector` full text over normalized Arabic content, `pg_trgm` for typo tolerance, JSONB facets with live counts, PostGIS radius queries, and pgvector `halfvec(768)` embeddings fused with full-text via reciprocal rank fusion. That last one powers queries like *"a quiet place for newlyweds"* — semantic, not just keyword.
+
+The result is a 43-parameter search API with geospatial filters, and a map-first browse experience where every property is plotted at its real coordinates.
+
+## An agent with a spine
+
+The chat layer rejects the single do-everything-LLM pattern:
+
+- A dedicated **decision model (Jev)** routes intent in one call — returning the intent choice, a missing-criteria flag, and an ambiguity score together.
+- **LangGraph** orchestrates guardrails → decision → tools → synthesis, with a clean state machine for the survey round-trip.
+- Charts are **model-authored Chart.js JSON**, validated and auto-repaired in a shared layer — the client never sees a validation error.
+- When criteria are missing, the agent **asks with a survey instead of guessing**.
+
+Everything streams to the browser over SSE, and responses arrive as typed blocks — text, chart, carousel, survey, report — that the frontend renders natively.
+
+## Free-tier engineering as a discipline
+
+The whole thing runs on verified free-tier services — **no credit card anywhere** — and I treated that as a first-class architectural input rather than a compromise:
+
+- **One Render service, two roles** (API + worker), because the 750 free instance-hours are per *workspace*, not per service.
+- **Health checks that never wake the database** — a 5-minute DB ping would blow Neon's compute-hours cap; Upstash Redis absorbs cold starts instead.
+- **A failover LLM pool** that rotates keys per model, respects per-provider quota clocks, and degrades gracefully through fallback chains.
+- Every limit verified against provider docs, every escape hatch documented.
+
+That constraint shaped the architecture in productive ways — consolidating search onto Postgres and running the ETL in-process weren't sacrifices, they were the *right* answers.
+
+## Try it
+
+The [live app](https://aqar-iq.vercel.app) is fully deployed: browse the map, filter with facets, and ask the analyst something like *"compare average price per meter in New Cairo vs Sheikh Zayed"* — you'll get charts, not just text. The full source, architecture docs, and data-quality reports are on [GitHub](https://github.com/Mahmoud-T-Almetwally/AqarIQ).

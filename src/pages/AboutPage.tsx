@@ -23,7 +23,7 @@ export default function AboutPage() {
 
       <div className="md:w-2/3 prose prose-invert prose-lg prose-a:text-accent hover:prose-a:text-accent-hover">
         <h2>Hi, I'm Mahmoud.</h2>
-        <p>I'm a professional AI Engineer and Software Developer. My expertise lies at the intersection of machine learning and production-ready software engineering.</p>
+        <p>I'm a professional AI Engineer and Software Developer. My expertise lies at the intersection of machine learning and production-ready software engineering. I'm currently pursuing a Master's degree in Computer Science (AI specialization) at Mansoura University.</p>
         
         <h3>What I Do</h3>
         <ul>
@@ -38,6 +38,12 @@ export default function AboutPage() {
         <blockquote>
           "The goal is not to build the smartest AI, but to build software that empowers the smartest humans."
         </blockquote>
+
+        <h3>Education</h3>
+        <ul>
+          <li><strong>MSc in Computer Science — Artificial Intelligence</strong> · <em>Mansoura University</em><br />Currently enrolled in the graduate program, deepening my work in machine learning and AI systems while building production-grade AI platforms.</li>
+          <li><strong>BSc in Computer Science</strong><br />Graduated with Honors.</li>
+        </ul>
       </div>
     </div>
   );

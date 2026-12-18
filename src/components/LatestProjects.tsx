@@ -22,8 +22,12 @@ export default function LatestProjects() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {latestProjects.map(({ slug, frontmatter }) => (
               <Link key={slug} to={`/projects/${slug}`} className="bg-slate-card p-6 rounded-lg border border-slate-border hover:border-accent transition-all group flex flex-col h-full shadow-xl hover:shadow-accent/5 hover:-translate-y-1">
-                <div className="bg-slate-bg/50 h-32 rounded-md mb-4 flex items-center justify-center text-slate-600 w-full overflow-hidden">
-                  <span className="font-mono text-xs tracking-widest">{frontmatter.title}</span>
+                <div className="bg-slate-bg/50 h-32 rounded-md mb-4 flex items-center justify-center text-slate-600 w-full overflow-hidden border border-slate-border/50">
+                  {frontmatter.preview ? (
+                    <img src={frontmatter.preview} alt={`${frontmatter.title} preview`} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" />
+                  ) : (
+                    <span className="font-mono text-xs tracking-widest">{frontmatter.title}</span>
+                  )}
                 </div>
                 <h3 className="text-xl font-semibold mb-2 group-hover:text-accent transition-colors">{frontmatter.title}</h3>
                 <p className="text-slate-400 text-sm mb-4 flex-grow">{frontmatter.description}</p>

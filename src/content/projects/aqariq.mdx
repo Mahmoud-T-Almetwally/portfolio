@@ -1,0 +1,108 @@
+---
+title: "AqarIQ"
+description: "An AI-driven real estate intelligence platform for the Egyptian market — 11,206 deduplicated properties, hybrid semantic search on Postgres, and a bilingual LLM agent that answers with carousels, charts, surveys, and market reports."
+date: "2026-11-15"
+tags: ["FastAPI", "React", "LangGraph", "PostgreSQL", "pgvector", "LLM Agents", "GenAI", "ETL"]
+preview: "/projects/aqariq/landing-hero.png"
+liveUrl: "https://aqar-iq.vercel.app"
+repoUrl: "https://github.com/Mahmoud-T-Almetwally/AqarIQ"
+---
+
+**AqarIQ** (عقار "property" + IQ) is a production-grade, AI-driven real estate platform for the Egyptian market that I designed and built end-to-end. It consolidates listings from Egypt's biggest portals into one deduplicated dataset, serves them through a 43-parameter faceted search API with geospatial and hybrid semantic search, and puts an LLM agent on top that answers in Arabic or English — with property carousels, interactive charts, clarifying surveys, and downloadable market reports.
+
+[![AqarIQ landing page](/projects/aqariq/landing-hero.png)](/projects/aqariq/landing-hero.png)
+
+[**Try the live app →**](https://aqar-iq.vercel.app) · [**Source on GitHub →**](https://github.com/Mahmoud-T-Almetwally/AqarIQ)
+
+## What makes it interesting
+
+### A real data pipeline, not a CSV
+
+A one-time local Scrapy + Playwright crawl of **Nawy** and **PropertyFinder** (12,804 raw listings) is replayed through a 7-stage offline ETL: Pydantic contracts, bilingual Arabic normalization (`شقة ١٠ مليون` → structured numbers), LLM extraction of fields the portals' dropdowns don't carry, and entity resolution that merged 692 duplicate broker ads into **11,206 real properties**. Precomputed `market_stats` keep chart queries off the hot path.
+
+| | Raw crawl | After the pipeline |
+|---|---:|---:|
+| Rows | 12,804 | 11,206 properties |
+| `finishing` coverage | 38.8% | 61.7% |
+| `price_per_m²` coverage | 62.7% | 100% |
+| `governorate` coverage | 62.7% | 100% |
+| `latitude` coverage | 77.7% | 97.1% |
+
+### An agent with a spine
+
+No single do-everything LLM. A dedicated decision model (Jev, via the vLLM-SR System One protocol) routes intent in one call; LangGraph orchestrates guardrails → decision → tools → synthesis; chart calls are **model-authored JSON**, validated and auto-repaired in a shared layer, so the client never sees a validation error. When criteria are missing, the agent asks with a survey instead of guessing.
+
+### Search consolidated on Postgres
+
+No Elasticsearch — Postgres does it all: `tsvector` full text over Arabic-normalized content, `pg_trgm` fuzzy matching, JSONB facets, PostGIS radius queries, and pgvector `halfvec(768)` hybrid search fused with full-text via reciprocal rank fusion. One engine, one free tier.
+
+### Free-tier engineering as a discipline
+
+Everything runs end-to-end on **verified free-tier cloud services — no credit card anywhere** — and that constraint is treated as a first-class architectural input, not an afterthought. One Render service doubles as API + worker, health checks never wake the database, and a failover LLM pool rotates keys per model, respects per-provider quota clocks, and degrades gracefully through fallback chains.
+
+## Product tour
+
+The chat analyst is the centerpiece — ask a question, watch the agent work: intent routing, tool calls, and every artifact streaming in live over SSE.
+
+![The AqarIQ chat analyst demo — intent routing, tool calls and artifacts streaming over SSE](/projects/aqariq/chat-demo.gif)
+
+**Map-first browsing.** Every property is plotted at its real coordinates; filters come with live facet counts, and the property drawer shows the deduplicated unit with every broker ad one click away.
+
+[![Map-first browsing](/projects/aqariq/browse-map.png)](/projects/aqariq/browse-map.png)
+
+**The leaderboard.** Supply-weighted average EGP/m² per compound, straight from the precomputed market stats.
+
+[![Market leaderboard](/projects/aqariq/landing-leaderboard.png)](/projects/aqariq/landing-leaderboard.png)
+
+**Chat, in every direction.** Search questions come back as carousels; trend questions get Chart.js answers rendered client-side; multi-chart turns make one tool call per chart.
+
+[![Chat property carousel](/projects/aqariq/chat-properties.png)](/projects/aqariq/chat-properties.png)
+
+[![Chart answer](/projects/aqariq/chat-chart.png)](/projects/aqariq/chat-chart.png)
+
+[![Multi-chart comparison](/projects/aqariq/chat-charts-compare.png)](/projects/aqariq/chat-charts-compare.png)
+
+**Surveys, not guesses.** When criteria are missing, the agent asks with a structured survey instead of hallucinating filters; market reports with embedded charts export as Markdown.
+
+[![Report questionnaire](/projects/aqariq/chat-survey.png)](/projects/aqariq/chat-survey.png)
+
+[![Generated report](/projects/aqariq/chat-report.png)](/projects/aqariq/chat-report.png)
+
+## Architecture at a glance
+
+```text
+Scrapy + Playwright (Nawy · PropertyFinder)   [dev machine, one-time]
+        │ unified_output.jsonl
+        ▼
+7-stage ETL — normalize · LLM extract · dedup · embed
+        │ seed_db.py
+        ▼
+Neon Postgres 18 — PostGIS · pgvector · pg_trgm        Upstash Redis
+        ▲                      ▲                        (cache · limits)
+        │                      │                             ▲
+FastAPI read API ──────── Chat agent (guardrails → Jev →     │
+(43 filters · facets)     LangGraph → tools) ── LLM pool ────┘
+        ▲                      │  SSE                          Gemini · Groq · vLLM-SR
+        └──────── React SPA ───┘  (map · rows · chat)
+```
+
+The monorepo splits cleanly: `src/` (FastAPI + agent + ETL), `aqariq-web/` (React 19 SPA), `scrappers/` (the dev-only Scrapy project), `alembic/` (migrations 0001 → 0006), `scripts/` (seed, live verification, data-quality reports), and `tests/` (unit + integration), with CI running five tiers: ruff, mypy, the Python 3.11/3.12 test matrix, a scrapers syntax gate, and **live-verify** — the whole API against a disposable Postgres 18 + PostGIS + pgvector service with SQL-computed expectations.
+
+## Stack
+
+**Backend** — Python 3.11+ · FastAPI · SQLAlchemy (async) + geoalchemy2 · pgvector · Alembic · Pydantic v2 · LangGraph · Scrapy + Playwright (dev-only) · pytest / ruff / mypy
+
+**Frontend** — React 19 · TypeScript · Vite · Tailwind CSS v4 · react-leaflet · Chart.js · react-router
+
+**Infrastructure** — Neon (Postgres 18 + object storage) · Upstash Redis · Render · GitHub Actions · Gemini / Groq / vLLM-SR free tiers
+
+## What I learned
+
+- **Constraints breed clarity.** Building "no credit card, free tier only" into the architecture — instead of retrofitting it — made decisions like consolidating the search tier onto Postgres and running the ETL consumer in-process obvious rather than painful.
+- **Deduplication is the product.** The hardest data problem wasn't scraping; it was deciding that two broker ads describe the same physical unit. Bilingual normalization shared between search indexing and entity resolution turned out to be the key.
+- **An agent needs guardrails at every layer**: an injection classifier before any LLM call, a decision model that routes instead of a monolithic prompt, validated tool contracts, and per-user rate limits that protect a finite free-tier budget.
+
+## Links
+
+- [Live app](https://aqar-iq.vercel.app)
+- [GitHub repository](https://github.com/Mahmoud-T-Almetwally/AqarIQ)
